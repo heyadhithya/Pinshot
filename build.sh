@@ -11,7 +11,7 @@ aapt2 link -I "$PLATFORM" --manifest AndroidManifest.xml -o out/base.apk out/res
 if [ -n "${ECJ:-}" ]; then
  java -jar "$ECJ" -1.8 -classpath lib/zxing-core-3.5.3.jar -proc:none -bootclasspath "$(dirname "$(command -v d8)")/core-lambda-stubs.jar:$PLATFORM" -d out/classes *.java io/nayuki/qrcodegen/*.java
 else
- javac -classpath lib/zxing-core-3.5.3.jar -source 8 -target 8 -bootclasspath "$(dirname "$(command -v d8)")/core-lambda-stubs.jar:$PLATFORM" -d out/classes *.java io/nayuki/qrcodegen/*.java
+ javac --release 8 -classpath "$PLATFORM:lib/zxing-core-3.5.3.jar" -d out/classes *.java io/nayuki/qrcodegen/*.java
 fi
 d8 --lib "$PLATFORM" --min-api 29 --output out lib/zxing-core-3.5.3.jar out/classes/com/framilton/pinshot/*.class out/classes/io/nayuki/qrcodegen/*.class
 cd out

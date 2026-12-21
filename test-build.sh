@@ -8,7 +8,7 @@ cp="$(dirname "$(command -v d8)")/core-lambda-stubs.jar:$PLATFORM"
 if [ -n "${ECJ:-}" ];then
  java -jar "$ECJ" -1.8 -proc:none -bootclasspath "$cp" -classpath out/classes -d out/test tests/Check.java
 else
- javac -source 8 -target 8 -bootclasspath "$cp" -classpath out/classes -d out/test tests/Check.java
+ javac --release 8 -classpath "$PLATFORM:out/classes" -d out/test tests/Check.java
 fi
 d8 --lib "$PLATFORM" --classpath out/classes --min-api 29 --output out/test out/test/com/framilton/pinshot/Check.class
 cd out/test
