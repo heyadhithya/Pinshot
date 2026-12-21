@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 : "${PLATFORM:=$ANDROID_HOME/platforms/android-35/android.jar}"
 mkdir -p out/test
 aapt2 link -I "$PLATFORM" --manifest tests/AndroidManifest.xml -o out/tests.apk
-cp="$PLATFORM:$(dirname "$(command -v d8)")/core-lambda-stubs.jar"
+cp="$(dirname "$(command -v d8)")/core-lambda-stubs.jar:$PLATFORM"
 if [ -n "${ECJ:-}" ];then
  java -jar "$ECJ" -1.8 -proc:none -bootclasspath "$cp" -classpath out/classes -d out/test tests/Check.java
 else
