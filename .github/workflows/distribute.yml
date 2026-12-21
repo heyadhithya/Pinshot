@@ -1,0 +1,25 @@
+name: Attach verified Android package
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  attach:
+    if: github.event.release.tag_name == 'v1.2.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify and attach Pinshot 1.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo '18c047b4db2aad899a105fe821539ade2d3567f72bc1c81ffed81c90c6f1a954  downloads/Pinshot-1.2.apk' | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify downloads/Pinshot-1.2.apk
+          cd downloads
+          sha256sum Pinshot-1.2.apk > SHA256SUMS.txt
+          gh release upload v1.2.0 Pinshot-1.2.apk SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
