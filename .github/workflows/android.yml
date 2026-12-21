@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: Verify download and rebuild from source
@@ -27,17 +27,21 @@ jobs:
           mkdir -p out/geo
           javac -d out/geo Geo.java tests/GeoTest.java
           java -ea -cp out/geo com.framilton.pinshot.GeoTest
-      - name: Run Android tests with a simulated camera
+      - name: Enable hardware acceleration for this runner
         run: |
-          set -euo pipefail
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager "emulator" "system-images;android-31;default;x86_64"
-          echo no | avdmanager create avd -n pinshot -k 'system-images;android-31;default;x86_64' --force
-          sudo chown "$(id -u):$(id -g)" /dev/kvm
-          emulator @pinshot -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot -camera-back emulated -camera-front emulated >out/emulator.log 2>&1 &
-          trap 'adb emu kill || true' EXIT
-          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
-          adb shell input keyevent 82
-          adb install -g out/Pinshot.apk
-          adb install out/test.apk
-          tests/android.sh
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0660", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo setfacl -m u:"$(whoami)":rw /dev/kvm || sudo chown "$(id -u)" /dev/kvm
+      - name: Run Android tests with a simulated camera
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -gpu swiftshader -noaudio -no-boot-anim -camera-back emulated -camera-front emulated -no-metrics
+          script: |
+            adb install -g out/Pinshot.apk
+            adb install out/test.apk
+            tests/android.sh
